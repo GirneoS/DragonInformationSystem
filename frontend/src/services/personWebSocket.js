@@ -57,7 +57,6 @@ class PersonWebSocketService {
       if (!this.connected) {
         await this.connect();
       }
-      console.log('incoming data:', data)
 
       const requestId = (++this.requestId).toString();
       const request = {
@@ -69,7 +68,6 @@ class PersonWebSocketService {
       this.pendingRequests.set(requestId, { resolve, reject });
 
       try {
-        console.log('Sending Person WebSocket request:', request);
         this.ws.send(JSON.stringify(request));
       } catch (e) {
         this.pendingRequests.delete(requestId);
@@ -141,6 +139,7 @@ export const fetchPerson = (id) => personWsService.sendRequest('GET_PERSON', { i
 export const createPerson = (person) => personWsService.sendRequest('CREATE_PERSON', person);
 export const updatePerson = (person) => personWsService.sendRequest('UPDATE_PERSON', person);
 export const deletePerson = (id) => personWsService.sendRequest('DELETE_PERSON', { id });
+export const createKillersTeam = (persons) => personWsService.sendRequest('CREATE_KILLERS_TEAM', { killers: persons });
 
 // WebSocket management
 export const connectPersonWebSocket = () => personWsService.connect();

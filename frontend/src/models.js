@@ -30,30 +30,33 @@ export class Dragon {
   constructor(data = {}) {
     this.id = data.id || null;
     this.name = data.name || '';
-    this.coordinates = data.coordinates || { x_coordinate: 0.0, y_coordinate: 0.0 };
-    this.creation_date = data.creation_date || new Date().toISOString().split('T')[0];
-    this.cave_id = data.cave_id || null;
-    this.killer_id = data.killer_id || null;
+    this.coordinates = data.coordinates || { x: 0.0, y: 0.0 };
+    this.creationDate = data.creationDate || new Date().toISOString().split('T')[0];
+    this.cave = data.cave || null;
+    this.killer = data.killer || null;
     this.age = data.age || null;
     this.color = data.color || null;
-    this.dragon_type = data.dragon_type || null;
-    this.dragon_character = data.dragon_character || null;
-    this.dragon_head = data.dragon_head || { head_size: 0, eyes_count: 0, tooth_count: 0 };
+    this.type = data.type || null;
+    this.character = data.character || null;
+    this.head = data.head || { size: 0, eyesCount: 0, toothCount: 0 };
+    this.cave = data.cave || null;
+    this.caveDepth = typeof data.cave_depth === 'number'
+      ? data.cave_depth
+      : (data.cave && typeof data.cave.depth === 'number' ? data.cave.depth : null);
   }
 }
 
 class Location {
   constructor(data = {}) {
-    this.x = data.x || 0.0;
-    this.y = data.y || 0.0;
-    this.z = data.z || 0.0;
+    this.x = data?.x ?? null;
+    this.y = data?.y ?? null;
+    this.z = data?.z ?? null;
   }
 }
 
 // Person model
 export class Person {
   constructor(data = {}) {
-    console.log(data)
     this.id = data.id || null;
     this.name = data.name || '';
     this.eyeColor = data.eyeColor || null;
