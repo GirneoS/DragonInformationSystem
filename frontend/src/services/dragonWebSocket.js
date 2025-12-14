@@ -12,7 +12,7 @@ class WebSocketService {
 
     return new Promise((resolve, reject) => {
       try {
-        this.ws = new WebSocket('ws://localhost:8080/DragonInformationSystem-1.0-SNAPSHOT/ws/dragons');
+        this.ws = new WebSocket('ws://localhost:58280/backend-1.0-SNAPSHOT/ws/dragons');
 
         this.ws.onopen = () => {
           console.log('DragonWebSocket connected');
@@ -134,6 +134,9 @@ class WebSocketService {
 const wsService = new WebSocketService();
 
 // Dragon operations
+export const fetchCaves = () => wsService.sendRequest('GET_ALL_CAVES');
+export const fetchHeads = () => wsService.sendRequest('GET_ALL_HEADS');
+export const fetchCoordinates = () => wsService.sendRequest('GET_ALL_COORDINATES');
 export const fetchDragons = () => wsService.sendRequest('GET_ALL_DRAGONS');
 export const fetchDragon = (id) => wsService.sendRequest('GET_DRAGON', { id });
 export const createDragon = (dragon) => wsService.sendRequest('CREATE_DRAGON', dragon);

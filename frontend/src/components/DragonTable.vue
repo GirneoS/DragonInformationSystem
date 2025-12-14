@@ -1,29 +1,11 @@
 <template>
   <div class="table-container">
-    <h2>Dragons</h2>
-
     <div class="table-actions">
       <div class="search-group">
-        <label for="dragon-search">Search by name:</label>
-        <input
-          id="dragon-search"
-          v-model="searchQuery"
-          type="text"
-          placeholder="Enter dragon name"
-        />
       </div>
       <div class="actions-group">
-        <button class="secondary-btn" @click="openCharactersModal">
-          Characters
-        </button>
-        <button class="secondary-btn" @click="openDeepestModal">
-          Deepest cave
-        </button>
         <button class="primary-btn" @click="openCreateForm">
           Create
-        </button>
-        <button class="danger-btn" @click="openDeleteByColorModal">
-          Delete by color
         </button>
       </div>
     </div>
@@ -47,8 +29,8 @@
           </th>
           <th @click="editCoordinates">Coordinates</th>
           <th>Creation Date</th>
-          <th>Cave ID</th>
-          <th>Killer ID</th>
+          <th>Cave</th>
+          <th>Killer</th>
           <th
             class="sortable"
             :class="{ sorted: sortKey === 'age', desc: sortKey === 'age' && sortDirection === 'desc' }"
@@ -128,8 +110,8 @@
           <td>{{ dragon.name }}</td>
           <td @click="editCoordinates(dragon)">{{ coordinatesSummary(dragon.coordinates) }}</td>
           <td>{{ dragon.creationDate }}</td>
-          <td @click="switchToCave(dragon.cave)" class="clickable-id">{{ dragon.cave?.id || '—' }}</td>
-          <td @click="switchToPerson(dragon.killer)" class="clickable-id">{{ dragon.killer?.id || "—" }}</td>
+          <td>{{ dragon.cave?.depth || '—' }}</td>
+          <td>{{ killerSummary(dragon.killer) }}</td>
           <td>{{ dragon.age }}</td>
           <td>{{ dragon.color }}</td>
           <td>{{ dragon.type }}</td>
@@ -179,7 +161,7 @@
             <option v-for="char in dragonCharacterOptions" :key="char" :value="char">{{ char }}</option>
           </select>
 
-          <label>Cave ID:</label>
+          <label>Cave:</label>
           <select v-model="editData.cave.id">
             <option value="">Select cave</option>
             <option v-for="cave in availableCaves" :key="cave.id" :value="cave.id">
@@ -187,7 +169,7 @@
             </option>
           </select>
 
-          <label>Killer ID:</label>
+          <label>Killer:</label>
           <select v-model="editData.killer.id">
             <option value="">Select killer</option>
             <option v-for="killer in availableKillers" :key="killer.id" :value="killer.id">
@@ -230,86 +212,105 @@
               <option v-for="char in dragonCharacterOptions" :key="char" :value="char">{{ char }}</option>
             </select>
 
-            <label>Cave ID:</label>
-            <select v-model="newDragonData.cave">
-              <option value="">Select cave</option>
-              <option v-for="cave in availableCaves" :key="cave.id" :value="cave.id">
-                {{ cave.id }} - depth {{ cave.depth }}
-              </option>
-            </select>
-            <!-- <input v-model.number="newDragonData.cave" type="number" min="0" /> -->
+            <fieldset class="fieldset-group">
+              <legend>Cave</legend>
+              <label>Use existing cave:</label>
+              <select v-model="selectedExistingCave">
+                <option :value="null">New cave</option>
+                <option v-for="cave in availableCaves" :key="cave.id" :value="cave">
+                  ID {{ cave.id }} — depth {{ cave.depth }}
+                </option>
+              </select>
 
-            <label>Killer ID:</label>
+              <label>Depth (for new cave):</label>
+              <input
+                v-model.number="newCaveData.depth"
+                type="number"
+                step="0.01"
+                :disabled="!!selectedExistingCave"
+              />
+            </fieldset>
+
+            <label>Killer:</label>
             <select v-model="newDragonData.killer">
               <option value="">Select killer</option>
               <option v-for="killer in availableKillers" :key="killer.id" :value="killer.id">
                 {{ killer.id }} - name {{ killer.name }}
               </option>
             </select>
-            <!-- <input v-model.number="newDragonData.killer" type="number" min="0" /> -->
 
             <fieldset class="fieldset-group">
               <legend>Coordinates</legend>
+              <label>Use existing coordinates:</label>
+              <select v-model="selectedExistingCoordinates">
+                <option :value="null">New coordinates</option>
+                <option
+                  v-for="coord in availableCoordinates"
+                  :key="coord.id ?? `coord-${coord.x}-${coord.y}`"
+                  :value="coord"
+                >
+                  {{ coord.id ? `ID ${coord.id}` : 'No id' }} — {{ coordinatesSummary(coord) }}
+                </option>
+              </select>
+
               <label>X Coordinate:</label>
-              <input v-model.number="newDragonData.coordinates.x" type="number" step="0.01" />
+              <input
+                v-model.number="newDragonData.coordinates.x"
+                type="number"
+                step="0.01"
+                :disabled="!!selectedExistingCoordinates"
+              />
               <label>Y Coordinate:</label>
-              <input v-model.number="newDragonData.coordinates.y" type="number" step="0.01" max="399" />
+              <input
+                v-model.number="newDragonData.coordinates.y"
+                type="number"
+                step="0.01"
+                max="399"
+                :disabled="!!selectedExistingCoordinates"
+              />
             </fieldset>
 
             <fieldset class="fieldset-group">
               <legend>Dragon Head</legend>
+              <label>Use existing head:</label>
+              <select v-model="selectedExistingHead">
+                <option :value="null">New head</option>
+                <option
+                  v-for="head in availableHeads"
+                  :key="head.id ?? `head-${head.size}-${head.eyesCount}-${head.toothCount}`"
+                  :value="head"
+                >
+                  {{ head.id ? `ID ${head.id}` : 'No id' }} — {{ dragonHeadSummary(head) }}
+                </option>
+              </select>
+
               <label>Head Size:</label>
-              <input v-model.number="newDragonData.head.size" type="number" step="0.01" />
+              <input
+                v-model.number="newDragonData.head.size"
+                type="number"
+                step="0.01"
+                :disabled="!!selectedExistingHead"
+              />
               <label>Eyes Count:</label>
-              <input v-model.number="newDragonData.head.eyesCount" type="number" step="0.01" />
+              <input
+                v-model.number="newDragonData.head.eyesCount"
+                type="number"
+                step="0.01"
+                :disabled="!!selectedExistingHead"
+              />
               <label>Tooth Count:</label>
-              <input v-model.number="newDragonData.head.toothCount" type="number" step="0.01" />
+              <input
+                v-model.number="newDragonData.head.toothCount"
+                type="number"
+                step="0.01"
+                :disabled="!!selectedExistingHead"
+              />
             </fieldset>
 
             <button type="submit" class="primary-btn">Create</button>
             <button type="button" @click="closeCreateForm">Cancel</button>
           </form>
         </div>
-      </div>
-    </div>
-
-    <!-- Unique Characters Modal -->
-    <div v-if="isCharactersModalOpen" class="modal" @click="closeCharactersModal">
-      <div class="modal-content" @click.stop>
-        <h3>Unique Characters</h3>
-        <p>{{ charactersList }}</p>
-        <div class="modal-actions">
-          <button type="button" class="primary-btn" @click="closeCharactersModal">Close</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Deepest Cave Modal -->
-    <div v-if="isDeepestModalOpen" class="modal" @click="closeDeepestModal">
-      <div class="modal-content" @click.stop>
-        <h3>Deepest Cave Dragon</h3>
-        <p>{{ deepestCaveSummary }}</p>
-        <div class="modal-actions">
-          <button type="button" class="primary-btn" @click="closeDeepestModal">Close</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Delete By Color Modal -->
-    <div v-if="isDeleteByColorModalOpen" class="modal" @click="closeDeleteByColorModal">
-      <div class="modal-content" @click.stop>
-        <h3>Delete Dragons By Color</h3>
-        <form @submit.prevent="confirmDeleteByColor">
-          <label for="delete-color-select">Color:</label>
-          <select id="delete-color-select" v-model="selectedDeleteColor" required>
-            <option disabled value="">Select color</option>
-            <option v-for="color in colorOptions" :key="color" :value="color">{{ color }}</option>
-          </select>
-          <div class="modal-actions">
-            <button type="submit" class="danger-btn">Confirm delete</button>
-            <button type="button" @click="closeDeleteByColorModal">Cancel</button>
-          </div>
-        </form>
       </div>
     </div>
 
@@ -354,21 +355,31 @@
 
 <script setup>
 import { computed, reactive, ref, watch, onMounted, onUnmounted, defineEmits } from 'vue'
-import { fetchDragons, deleteDragon as deleteDragonApi, updateDragon, onWebSocketNotification, offWebSocketNotification, deleteDragonsByColor as deleteDragonsByColorApi, createDragon as createDragonApi } from '../services/dragonWebSocket.js'
+import { 
+  fetchCoordinates, 
+  fetchHeads, 
+  fetchCaves, 
+  fetchDragons, 
+  deleteDragon as deleteDragonApi, 
+  updateDragon, 
+  onWebSocketNotification, 
+  offWebSocketNotification, 
+  deleteDragonsByColor as deleteDragonsByColorApi, 
+  createDragon as createDragonApi 
+} from '../services/dragonWebSocket.js'
 import { fetchPersons } from "../services/personWebSocket.js"
-import { fetchCaves } from "../services/caveWebSocket.js"
-import { Dragon, COLORS, DRAGON_TYPES, DRAGON_CHARACTERS } from '../models.js'
+import { Dragon, COLORS, DRAGON_TYPES, DRAGON_CHARACTERS, Coordinates, DragonHead, DragonCave, coordinatesStore, dragonHeadStore } from '../models.js'
 
 const emit = defineEmits(['switchEntity'])
 
 const dragons = ref([])
 const availableCaves = ref([])
 const availableKillers = ref([])
+const availableCoordinates = ref([])
+const availableHeads = ref([])
 const loading = ref(false)
 const error = ref('')
 const searchQuery = ref('')
-const charactersList = ref('')
-const deepestCaveSummary = ref('')
 const editingDragon = ref(null)
 const editData = ref({})
 const isEditDragonOpen = ref(false)
@@ -379,16 +390,14 @@ const dragonHeadData = ref({})
 const headEditingDragon = ref(null)
 const isCreateFormOpen = ref(false)
 const isEditDragonHeadOpen = ref(false)
-const isCharactersModalOpen = ref(false)
-const isDeepestModalOpen = ref(false)
-const isDeleteByColorModalOpen = ref(false)
-const selectedDeleteColor = ref('')
 const colorOptions = Object.values(COLORS)
 const dragonTypeOptions = Object.values(DRAGON_TYPES)
 const dragonCharacterOptions = Object.values(DRAGON_CHARACTERS)
 const newDragonData = ref(createEmptyDragon())
 const pageSize = 10
 const currentPage = ref(1)
+const selectedExistingCave = ref(null)
+const newCaveData = ref({ depth: null })
 const columnFilters = reactive({
   id: '',
   name: '',
@@ -399,14 +408,12 @@ const columnFilters = reactive({
 })
 const sortKey = ref('')
 const sortDirection = ref('asc')
+const selectedExistingCoordinates = ref(null)
+const selectedExistingHead = ref(null)
 
-const handleWebSocketNotification = (notification) => {
+const handleWebSocketNotification = async (notification) => {
   console.log('Dragon notification received:', notification)
-  if (notification.message === 'Dragon updated' ||
-      notification.message === 'Dragon deleted' ||
-      notification.message === 'New dragon created') {
-    loadDragons() // Reload data when changes occur
-  }
+  await loadDragons()
 }
 
 onMounted(async () => {
@@ -425,12 +432,6 @@ const loadDragons = async () => {
     const response = await fetchDragons()
     console.log(response)
     dragons.value = response.map(dragon => new Dragon(dragon))
-    charactersList.value = ''
-    deepestCaveSummary.value = ''
-    isCharactersModalOpen.value = false
-    isDeepestModalOpen.value = false
-    isDeleteByColorModalOpen.value = false
-    selectedDeleteColor.value = ''
     isEditDragonOpen.value = false
     isEditCoordinatesOpen.value = false
     isEditDragonHeadOpen.value = false
@@ -455,43 +456,19 @@ const deleteDragon = async (id) => {
   }
 }
 
-const openDeleteByColorModal = () => {
-  selectedDeleteColor.value = colorOptions[0] || ''
-  isDeleteByColorModalOpen.value = true
-}
-
-const closeDeleteByColorModal = () => {
-  isDeleteByColorModalOpen.value = false
-  selectedDeleteColor.value = ''
-}
-
-const confirmDeleteByColor = async () => {
-  if (!selectedDeleteColor.value) return
-  if (!confirm(`Delete all dragons with color ${selectedDeleteColor.value}?`)) return
-  try {
-    await deleteDragonsByColorApi(selectedDeleteColor.value)
-    closeDeleteByColorModal()
-    await loadDragons()
-  } catch (err) {
-    alert('Failed to delete dragons by color')
-    console.error(err)
-  }
-}
-
 async function createEmptyDragon() {
   const defaultType = dragonTypeOptions[0] || ''
   const defaultCharacter = dragonCharacterOptions[0] || ''
-  const coordinates = {
-    x: 0,
-    y: 0
-  }
-  const dragonHead = {
-    size: 0,
-    eyesCount: 0,
-    toothCount: 0
-  }
-  availableCaves.value = await fetchCaves();
-  availableKillers.value = await fetchPersons();
+  const coordinates = new Coordinates({ x: 0, y: 0 })
+  const dragonHead = new DragonHead({ size: 0, eyesCount: 0, toothCount: 0 })
+  availableCaves.value = await fetchCaves()
+  availableKillers.value = await fetchPersons()
+  availableCoordinates.value = await fetchCoordinates()
+  availableHeads.value = await fetchHeads()
+  selectedExistingCoordinates.value = null
+  selectedExistingHead.value = null
+  selectedExistingCave.value = null
+  newCaveData.value = { depth: null }
   return {
     name: '',
     age: null,
@@ -499,7 +476,7 @@ async function createEmptyDragon() {
     type: defaultType,
     character: defaultCharacter,
     creationDate: new Date().toISOString().split('T')[0],
-    cave: null,
+    cave: new DragonCave({ depth: null }),
     killer: null,
     coordinates,
     head: dragonHead
@@ -517,7 +494,7 @@ const closeCreateForm = () => {
 
 const submitCreateDragon = async () => {
   try {
-    const payload = buildDragonPayload(newDragonData.value)
+    const payload = buildDragonPayload(newDragonData.value, { useSelection: true })
     console.log('сформированный дракон: ', payload)
     await createDragonApi(payload)
     closeCreateForm()
@@ -556,6 +533,7 @@ const saveEdit = async () => {
       id: editingDragon.value.id
     }
     const payload = buildDragonPayload(merged)
+    console.log(payload)
     await updateDragon(payload)
     closeEdit()
     await loadDragons()
@@ -569,6 +547,14 @@ const closeEdit = () => {
   editingDragon.value = null
   editData.value = {}
   isEditDragonOpen.value = false
+}
+
+const killerSummary = (killer) => {
+  if (!killer) return "-"
+  if (!killer.location){
+    return `${killer.name}\nEye color:${killer.eyeColor}`
+  }
+  return `${killer.name}\nX:${killer.location.x}, Y:${killer.location.y}, Z:${killer.location.z}`
 }
 
 const coordinatesSummary = (coordinates = {}) => {
@@ -647,18 +633,6 @@ const closeEditDragonHead = () => {
   dragonHeadData.value = {}
   headEditingDragon.value = null
   isEditDragonHeadOpen.value = false
-}
-
-const switchToCave = (caveId) => {
-  if (caveId) {
-    emit('switchEntity', 'cave')
-  }
-}
-
-const switchToPerson = (killerId) => {
-  if (killerId) {
-    emit('switchEntity', 'person')
-  }
 }
 
 const filteredDragons = computed(() => {
@@ -773,305 +747,85 @@ const getDragonSortValue = (dragon, key) => {
   }
 }
 
-const getDragonCaveDepth = (dragon) => {
-  if (!dragon) return null
-  if (typeof dragon.caveDepth === 'number') return dragon.caveDepth
-  if (dragon.cave && typeof dragon.cave.depth === 'number') return dragon.cave.depth
-  if (typeof dragon.cave_depth === 'number') return dragon.cave_depth
-  return null
-}
-
-const collectUniqueCharacters = () => {
-  const characters = new Set()
-  dragons.value.forEach((dragon) => {
-    const character = dragon.character
-    if (character) {
-      characters.add(character)
-    }
-  })
-  return Array.from(characters)
-}
-
-const openCharactersModal = () => {
-  const characters = collectUniqueCharacters()
-  charactersList.value = characters.length > 0
-    ? characters.join(', ')
-    : 'No character data available'
-  isCharactersModalOpen.value = true
-}
-
-const closeCharactersModal = () => {
-  isCharactersModalOpen.value = false
-}
-
-const findDeepestCaveDragon = () => {
-  let deepest = null
-  dragons.value.forEach((dragon) => {
-    const depth = getDragonCaveDepth(dragon)
-    if (typeof depth === 'number') {
-      if (!deepest || depth > deepest.depth) {
-        deepest = { dragon, depth }
-      }
-    }
-  })
-  return deepest
-}
-
-const openDeepestModal = () => {
-  const deepest = findDeepestCaveDragon()
-  if (!deepest) {
-    deepestCaveSummary.value = 'No depth data available'
-  } else {
-    const { dragon, depth } = deepest
-    const name = dragon.name || `ID ${dragon.id}`
-    deepestCaveSummary.value = `${name} (depth: ${depth})`
+watch(selectedExistingCoordinates, (coord) => {
+  if (coord) {
+    newDragonData.value.coordinates = new Coordinates(coord)
   }
-  isDeepestModalOpen.value = true
+})
+
+watch(selectedExistingHead, (head) => {
+  if (head) {
+    newDragonData.value.head = new DragonHead(head)
+  }
+})
+
+watch(selectedExistingCave, (cave) => {
+  if (cave) {
+    newCaveData.value = { depth: cave.depth ?? null }
+  } else {
+    newCaveData.value = { depth: null }
+  }
+})
+
+const toKillerPayload = (killer) => {
+  if (killer === undefined || killer === null) return null
+  const id = typeof killer === 'object' ? killer.id : killer
+  if (id === undefined || id === null) return null
+  return {
+    id,
+    name: null,
+    eyeColor: null,
+    hairColor: null,
+    location: null,
+    birthday: null,
+    height: null,
+    nationality: null
+  }
 }
 
-const closeDeepestModal = () => {
-  isDeepestModalOpen.value = false
-}
-
-const buildDragonPayload = (source = {}) => {
+const buildDragonPayload = (source = {}, { useSelection = false } = {}) => {
   const payload = {}
 
   if (source.id !== undefined) payload.id = source.id
   payload.name = source.name
   payload.creationDate = source.creationDate
-  payload.coordinates = source.coordinates
-  payload.cave = source.cave
-  payload.killer = source.killer
   payload.age = source.age
   payload.color = source.color
   payload.type = source.type
   payload.character = source.character
-  payload.head = source.head
+
+  if (useSelection) {
+    payload.coordinates = selectedExistingCoordinates.value && selectedExistingCoordinates.value.id != null
+      ? { id: selectedExistingCoordinates.value.id }
+      : {
+          x: source.coordinates?.x ?? null,
+          y: source.coordinates?.y ?? null
+        }
+
+    payload.head = selectedExistingHead.value && selectedExistingHead.value.id != null
+      ? { id: selectedExistingHead.value.id }
+      : {
+          size: source.head?.size ?? null,
+          eyesCount: source.head?.eyesCount ?? null,
+          toothCount: source.head?.toothCount ?? null
+        }
+
+    payload.cave = selectedExistingCave.value && selectedExistingCave.value.id != null
+      ? { id: selectedExistingCave.value.id }
+      : {
+          depth: newCaveData.value?.depth ?? source.cave?.depth ?? null
+        }
+
+    payload.killer = toKillerPayload(source.killer)
+  } else {
+    payload.coordinates = source.coordinates
+    payload.cave = source.cave
+    payload.killer = toKillerPayload(source.killer)
+    payload.head = source.head
+  }
 
   return payload
 }
 </script>
 
-<style scoped>
-.table-container {
-  margin: 1rem 0;
-}
-
-.table-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.search-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.actions-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.primary-btn {
-  padding: 0.5rem 1rem;
-  background-color: #007bff;
-  color: #fff;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.primary-btn:hover {
-  background-color: #0069d9;
-}
-
-.secondary-btn {
-  padding: 0.5rem 1rem;
-  background-color: #6c757d;
-  color: #fff;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  width: fit-content;
-}
-
-.secondary-btn:hover {
-  background-color: #5a6268;
-}
-
-.pagination {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.pagination button {
-  color: black;
-  padding: 0.25rem 0.75rem;
-  border: 1px solid #ccc;
-  background-color: #fff;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.pagination button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.sortable {
-  cursor: pointer;
-  user-select: none;
-}
-
-.sortable.sorted {
-  color: #007bff;
-}
-
-.sortable.sorted::after {
-  content: ' ▲';
-  font-size: 0.75rem;
-}
-
-.sortable.sorted.desc::after {
-  content: ' ▼';
-}
-
-.filters-row input,
-.filters-row select {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 0.25rem;
-  font-size: 0.85rem;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 1rem;
-}
-
-th, td {
-  border: 1px solid #ddd;
-  padding: 8px;
-  text-align: left;
-}
-
-th {
-  background-color: #f2f2f2;
-}
-
-td {
-    color: #0461c4ff;
-}
-
-th:hover, .clickable-id {
-  cursor: pointer;
-  color: #007bff;
-}
-
-.clickable-id:hover {
-  text-decoration: underline;
-}
-
-.edit-btn, .delete-btn {
-  margin-right: 5px;
-  padding: 5px 10px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.edit-btn {
-  background-color: #007bff;
-  color: white;
-}
-
-.delete-btn {
-  background-color: #dc3545;
-  color: white;
-}
-
-.danger-btn {
-  padding: 5px 10px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  background-color: #dc3545;
-  color: white;
-}
-
-.fieldset-group {
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  padding: 0.75rem;
-  display: grid;
-  gap: 0.5rem;
-  margin: 0.5rem 0;
-}
-
-.fieldset-group legend {
-  padding: 0 0.25rem;
-  font-weight: bold;
-}
-
-.modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.modal-content {
-  background-color: white;
-  padding: 2rem;
-  border-radius: 8px;
-  max-width: 400px;
-  width: 90%;
-  max-height: 90vh;
-  overflow-y: auto;
-}
-
-.modal-body {
-  max-height: calc(90vh - 4rem);
-  overflow-y: auto;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 1rem;
-  margin-top: 1rem;
-}
-
-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-label {
-  font-weight: bold;
-}
-
-input, select {
-  padding: 0.5rem;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-}
-</style>
+<style src="./DragonTable.css" scoped></style>

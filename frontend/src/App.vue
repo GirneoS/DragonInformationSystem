@@ -1,17 +1,13 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import DragonTable from './components/DragonTable.vue'
-import PersonTable from './components/PersonTable.vue'
-import CaveTable from './components/CaveTable.vue'
+import DragonOperations from './components/DragonOperations.vue'
 import { connectWebSocket, disconnectWebSocket } from './services/dragonWebSocket.js'
-import { connectPersonWebSocket, disconnectPersonWebSocket } from './services/personWebSocket.js'
-import { connectCaveWebSocket, disconnectCaveWebSocket } from './services/caveWebSocket.js'
 
-const currentEntity = ref('dragon')
+const currentEntity = ref('')
 const entities = [
   { value: 'dragon', label: 'Dragons' },
-  { value: 'person', label: 'Persons' },
-  { value: 'cave', label: 'Dragon Caves' }
+  { value: 'operations', label: 'Operations' }
 ]
 
 const switchEntity = (entity) => {
@@ -21,9 +17,7 @@ const switchEntity = (entity) => {
 onMounted(async () => {
 try {
   await Promise.all([
-    connectWebSocket(),
-    connectPersonWebSocket(),
-    connectCaveWebSocket()
+    connectWebSocket()
   ])
 
   console.log('All WebSocket connections established')
@@ -34,8 +28,6 @@ try {
 
 onUnmounted(() => {
   disconnectWebSocket()
-  disconnectPersonWebSocket()
-  disconnectCaveWebSocket()
   console.log('WebSocket connections closed')
 })
 </script>
@@ -43,9 +35,9 @@ onUnmounted(() => {
 <template>
   <div id="app">
     <header>
-      <h1>Dragon Information System</h1>
+      <h1>Информационная система драконов</h1>
       <div class="entity-selector">
-        <label>Select Entity:</label>
+        <label>Select Page:</label>
         <select v-model="currentEntity" @change="switchEntity(currentEntity)">
           <option v-for="entity in entities" :key="entity.value" :value="entity.value">
             {{ entity.label }}
@@ -55,8 +47,7 @@ onUnmounted(() => {
     </header>
     <main>
       <DragonTable v-if="currentEntity === 'dragon'" @switch-entity="switchEntity" />
-      <PersonTable v-else-if="currentEntity === 'person'" />
-      <CaveTable v-else-if="currentEntity === 'cave'" />
+      <DragonOperations v-else-if="currentEntity === 'operations'" />
     </main>
   </div>
 </template>

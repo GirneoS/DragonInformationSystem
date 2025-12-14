@@ -12,7 +12,7 @@ class PersonWebSocketService {
 
     return new Promise((resolve, reject) => {
       try {
-        this.ws = new WebSocket('ws://localhost:8080/DragonInformationSystem-1.0-SNAPSHOT/ws/persons');
+        this.ws = new WebSocket('ws://localhost:58280/backend-1.0-SNAPSHOT/ws/persons');
 
         this.ws.onopen = () => {
           console.log('Person WebSocket connected');
@@ -140,6 +140,7 @@ export const createPerson = (person) => personWsService.sendRequest('CREATE_PERS
 export const updatePerson = (person) => personWsService.sendRequest('UPDATE_PERSON', person);
 export const deletePerson = (id) => personWsService.sendRequest('DELETE_PERSON', { id });
 export const createKillersTeam = (persons) => personWsService.sendRequest('CREATE_KILLERS_TEAM', { killers: persons });
+export const fetchLocations = () => personWsService.sendRequest('GET_ALL_LOCATIONS');
 
 // WebSocket management
 export const connectPersonWebSocket = () => personWsService.connect();
