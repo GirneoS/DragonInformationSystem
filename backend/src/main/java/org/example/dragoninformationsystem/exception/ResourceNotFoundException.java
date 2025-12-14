@@ -1,2 +1,7 @@
-package org.example.dragoninformationsystem.exception;public class ResourceNotFoundException {
+package org.example.dragoninformationsystem.exception;
+
+public class ResourceNotFoundException extends RuntimeException {
+    public ResourceNotFoundException(String message) {
+        super(message);
+    }
 }
