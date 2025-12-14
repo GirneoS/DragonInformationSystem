@@ -101,6 +101,16 @@ public class DragonService {
             if(dragonDetails.head().id() != null) {
                 DragonHead head = this.dragonHeadRepository.findById(dragonDetails.head().id())
                         .orElseThrow(() -> new ResourceNotFoundException("DragonHead not found with id: " + dragonDetails.head().id()));
+                DragonHeadDto headDto = dragonDetails.head();
+                if (headDto.eyesCount() != head.getEyesCount()) {
+                    head.setEyesCount(headDto.eyesCount());
+                }
+                if (headDto.toothCount() != head.getToothCount()) {
+                    head.setToothCount(headDto.toothCount());
+                }
+                if (headDto.size() != head.getSize()) {
+                    head.setSize(headDto.size());
+                }
                 dragon.setHead(head);
             } else {
                 DragonHead head = new DragonHead(
@@ -117,6 +127,13 @@ public class DragonService {
             if(dragonDetails.coordinates().id() != null) {
                 Coordinates coordinates = this.coordinatesRepository.findById(dragonDetails.coordinates().id())
                         .orElseThrow(() -> new ResourceNotFoundException("Dragon Coordinates not found with id: " + dragonDetails.coordinates().id()));
+                CoordinatesDto coordinatesDto = dragonDetails.coordinates();
+                if (coordinates.getX() != coordinatesDto.x()) {
+                    coordinates.setX(coordinatesDto.x());
+                }
+                if (coordinates.getY() != coordinatesDto.y()) {
+                    coordinates.setY(coordinatesDto.y());
+                }
                 dragon.setCoordinates(coordinates);
             } else {
                 Coordinates coordinates = new Coordinates(
@@ -133,6 +150,10 @@ public class DragonService {
             if (dragonDetails.cave().id() != null) {
                 DragonCave cave = this.dragonCaveRepository.findById(dragonDetails.cave().id())
                         .orElseThrow(() -> new ResourceNotFoundException("DragonCave not found with id: " + dragonDetails.cave().id()));
+                DragonCaveDto caveDto = dragonDetails.cave();
+                if (!caveDto.depth().equals(cave.getDepth())) {
+                    cave.setDepth(caveDto.depth());
+                }
                 dragon.setCave(cave);
             } else {
                 dragon.setCave(null);

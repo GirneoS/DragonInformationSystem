@@ -38,7 +38,8 @@ public class Dragon {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "killer_id")
     private Person killer;
-    private @Positive(message = "Age must be greater than 0") long age;
+    @Positive(message = "Age must be greater than 0")
+    private long age;
     @Enumerated(EnumType.STRING)
     private Color color;
     @Enumerated(EnumType.STRING)

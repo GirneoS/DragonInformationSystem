@@ -108,7 +108,7 @@
         <tr v-for="dragon in paginatedDragons" :key="dragon.id">
           <td>{{ dragon.id }}</td>
           <td>{{ dragon.name }}</td>
-          <td @click="editCoordinates(dragon)">{{ coordinatesSummary(dragon.coordinates) }}</td>
+          <td>{{ coordinatesSummary(dragon.coordinates) }}</td>
           <td>{{ dragon.creationDate }}</td>
           <td>{{ dragon.cave?.depth || '—' }}</td>
           <td>{{ killerSummary(dragon.killer) }}</td>
@@ -116,7 +116,7 @@
           <td>{{ dragon.color }}</td>
           <td>{{ dragon.type }}</td>
           <td>{{ dragon.character }}</td>
-          <td @click="editDragonHead(dragon)">{{ dragonHeadSummary(dragon.head) }}</td>
+          <td>{{ dragonHeadSummary(dragon.head) }}</td>
           <td>
             <button @click="editDragon(dragon)" class="edit-btn">Edit</button>
             <button @click="deleteDragon(dragon.id)" class="delete-btn">Delete</button>
@@ -144,7 +144,7 @@
           <input v-model="editData.name" required />
 
           <label>Age:</label>
-          <input v-model="editData.age" type="number" />
+          <input v-model="editData.age" type="number" min="0"/>
 
           <label>Color:</label>
           <select v-model="editData.color">
@@ -161,13 +161,18 @@
             <option v-for="char in dragonCharacterOptions" :key="char" :value="char">{{ char }}</option>
           </select>
 
-          <label>Cave:</label>
-          <select v-model="editData.cave.id">
-            <option value="">Select cave</option>
-            <option v-for="cave in availableCaves" :key="cave.id" :value="cave.id">
-              {{ cave?.id || '-' }} - depth {{ cave?.depth || '-' }}
-            </option>
-          </select>
+          <fieldset class="fieldset-group">
+            <legend>Cave</legend>
+            <label>Use existing cave:</label>
+            <select v-model="editSelectedCaveId" @change="handleEditCaveChange">
+              <option value="">Select cave</option>
+              <option v-for="cave in availableCaves" :key="cave.id" :value="cave.id">
+                {{ cave?.id || '-' }} - depth {{ cave?.depth || '-' }}
+              </option>
+            </select>
+            <label>Depth:</label>
+            <input v-model.number="editCaveDepth" type="number" step="0.01" />
+          </fieldset>
 
           <label>Killer:</label>
           <select v-model="editData.killer.id">
@@ -176,6 +181,46 @@
               {{ killer?.id || '-' }} - name {{ killer?.name || '-' }}
             </option>
           </select>
+
+          <fieldset class="fieldset-group">
+            <legend>Coordinates</legend>
+            <label>Use existing coordinates:</label>
+            <select v-model="selectedEditCoordinates">
+              <option :value="null">Keep current / new</option>
+              <option
+                v-for="coord in availableCoordinates"
+                :key="coord.id ?? `coord-${coord.x}-${coord.y}`"
+                :value="coord"
+              >
+                {{ coord.id ? `ID ${coord.id}` : 'No id' }} — {{ coordinatesSummary(coord) }}
+              </option>
+            </select>
+            <label>X Coordinate:</label>
+            <input v-model.number="editData.coordinates.x" type="number" step="0.01" />
+            <label>Y Coordinate:</label>
+            <input v-model.number="editData.coordinates.y" type="number" step="0.01" max="399" />
+          </fieldset>
+
+          <fieldset class="fieldset-group">
+            <legend>Dragon Head</legend>
+            <label>Use existing head:</label>
+            <select v-model="selectedEditHead">
+              <option :value="null">Keep current / new</option>
+              <option
+                v-for="head in availableHeads"
+                :key="head.id ?? `head-${head.size}-${head.eyesCount}-${head.toothCount}`"
+                :value="head"
+              >
+                {{ head.id ? `ID ${head.id}` : 'No id' }} — {{ dragonHeadSummary(head) }}
+              </option>
+            </select>
+            <label>Head Size:</label>
+            <input v-model.number="editData.head.size" type="number" step="0.01" min="0" />
+            <label>Eyes Count:</label>
+            <input v-model.number="editData.head.eyesCount" type="number" step="0.01" min="0" />
+            <label>Tooth Count:</label>
+            <input v-model.number="editData.head.toothCount" type="number" step="0.01" min="0" />
+          </fieldset>
 
           <button type="submit">Save</button>
           <button type="button" @click="closeEdit">Cancel</button>
@@ -289,6 +334,7 @@
                 v-model.number="newDragonData.head.size"
                 type="number"
                 step="0.01"
+                min="0"
                 :disabled="!!selectedExistingHead"
               />
               <label>Eyes Count:</label>
@@ -296,6 +342,7 @@
                 v-model.number="newDragonData.head.eyesCount"
                 type="number"
                 step="0.01"
+                min="0"
                 :disabled="!!selectedExistingHead"
               />
               <label>Tooth Count:</label>
@@ -303,6 +350,7 @@
                 v-model.number="newDragonData.head.toothCount"
                 type="number"
                 step="0.01"
+                min="0"
                 :disabled="!!selectedExistingHead"
               />
             </fieldset>
@@ -314,58 +362,22 @@
       </div>
     </div>
 
-    <!-- Edit Coordinates Modal -->
-    <div v-if="isEditCoordinatesOpen" class="modal" @click="closeEditCoordinates">
-      <div class="modal-content" @click.stop>
-        <h3>Edit Coordinates</h3>
-        <form @submit.prevent="saveCoordinatesEdit">
-          <label>X Coordinate:</label>
-          <input v-model.number="coordinatesData.x" type="number" required />
-
-          <label>Y Coordinate:</label>
-          <input v-model.number="coordinatesData.y" type="number" required max="399"/>
-
-          <button type="submit">Save</button>
-          <button type="button" @click="closeEditCoordinates">Cancel</button>
-        </form>
-      </div>
-    </div>
-
-    <!-- Edit Dragon Head Modal -->
-    <div v-if="isEditDragonHeadOpen" class="modal" @click="closeEditDragonHead">
-      <div class="modal-content" @click.stop>
-        <h3>Edit Dragon Head</h3>
-        <form @submit.prevent="saveDragonHeadEdit">
-          <label>Head Size:</label>
-          <input v-model="dragonHeadData.size" type="number" step="0.01" required />
-
-          <label>Eyes Count:</label>
-          <input v-model="dragonHeadData.eyesCount" type="number" step="0.01" required />
-
-          <label>Tooth Count:</label>
-          <input v-model="dragonHeadData.toothCount" type="number" step="0.01" required />
-
-          <button type="submit">Save</button>
-          <button type="button" @click="closeEditDragonHead">Cancel</button>
-        </form>
-      </div>
-    </div>
   </div>
 </template>
 
 <script setup>
 import { computed, reactive, ref, watch, onMounted, onUnmounted, defineEmits } from 'vue'
-import { 
-  fetchCoordinates, 
-  fetchHeads, 
-  fetchCaves, 
-  fetchDragons, 
-  deleteDragon as deleteDragonApi, 
-  updateDragon, 
-  onWebSocketNotification, 
-  offWebSocketNotification, 
-  deleteDragonsByColor as deleteDragonsByColorApi, 
-  createDragon as createDragonApi 
+import {
+  fetchCoordinates,
+  fetchHeads,
+  fetchCaves,
+  fetchDragons,
+  deleteDragon as deleteDragonApi,
+  updateDragon,
+  onWebSocketNotification,
+  offWebSocketNotification,
+  deleteDragonsByColor as deleteDragonsByColorApi,
+  createDragon as createDragonApi
 } from '../services/dragonWebSocket.js'
 import { fetchPersons } from "../services/personWebSocket.js"
 import { Dragon, COLORS, DRAGON_TYPES, DRAGON_CHARACTERS, Coordinates, DragonHead, DragonCave, coordinatesStore, dragonHeadStore } from '../models.js'
@@ -383,21 +395,19 @@ const searchQuery = ref('')
 const editingDragon = ref(null)
 const editData = ref({})
 const isEditDragonOpen = ref(false)
-const coordinatesData = ref({})
-const coordinatesEditingDragon = ref(null)
-const isEditCoordinatesOpen = ref(false)
-const dragonHeadData = ref({})
-const headEditingDragon = ref(null)
 const isCreateFormOpen = ref(false)
-const isEditDragonHeadOpen = ref(false)
 const colorOptions = Object.values(COLORS)
 const dragonTypeOptions = Object.values(DRAGON_TYPES)
 const dragonCharacterOptions = Object.values(DRAGON_CHARACTERS)
 const newDragonData = ref(createEmptyDragon())
-const pageSize = 10
+const pageSize = 5
 const currentPage = ref(1)
 const selectedExistingCave = ref(null)
 const newCaveData = ref({ depth: null })
+const selectedEditCoordinates = ref(null)
+const selectedEditHead = ref(null)
+const editSelectedCaveId = ref('')
+const editCaveDepth = ref(null)
 const columnFilters = reactive({
   id: '',
   name: '',
@@ -412,7 +422,6 @@ const selectedExistingCoordinates = ref(null)
 const selectedExistingHead = ref(null)
 
 const handleWebSocketNotification = async (notification) => {
-  console.log('Dragon notification received:', notification)
   await loadDragons()
 }
 
@@ -430,13 +439,8 @@ const loadDragons = async () => {
   error.value = ''
   try {
     const response = await fetchDragons()
-    console.log(response)
     dragons.value = response.map(dragon => new Dragon(dragon))
     isEditDragonOpen.value = false
-    isEditCoordinatesOpen.value = false
-    isEditDragonHeadOpen.value = false
-    coordinatesEditingDragon.value = null
-    headEditingDragon.value = null
   } catch (err) {
     error.value = 'Failed to load dragons'
     console.error(err)
@@ -483,7 +487,15 @@ async function createEmptyDragon() {
   }
 }
 
+const loadReferenceData = async () => {
+  availableCaves.value = await fetchCaves()
+  availableKillers.value = await fetchPersons()
+  availableCoordinates.value = await fetchCoordinates()
+  availableHeads.value = await fetchHeads()
+}
+
 const openCreateForm = async () => {
+  await loadReferenceData()
   newDragonData.value = await createEmptyDragon()
   isCreateFormOpen.value = true
 }
@@ -495,7 +507,6 @@ const closeCreateForm = () => {
 const submitCreateDragon = async () => {
   try {
     const payload = buildDragonPayload(newDragonData.value, { useSelection: true })
-    console.log('сформированный дракон: ', payload)
     await createDragonApi(payload)
     closeCreateForm()
     await loadDragons()
@@ -505,8 +516,10 @@ const submitCreateDragon = async () => {
   }
 }
 
-const editDragon = (dragon) => {
+const editDragon = async (dragon) => {
   if (!dragon) return
+
+  await loadReferenceData()
 
   editingDragon.value = dragon
   editData.value = {
@@ -517,11 +530,16 @@ const editDragon = (dragon) => {
     color: dragon.color ?? null,
     type: dragon.type ?? null,
     character: dragon.character ?? null,
-    cave: dragon.cave ? { ...dragon.cave } : {id: null},
-    killer: dragon.killer ? { ...dragon.killer } : {id: null},
-    coordinates: dragon.coordinates,
-    head: dragon.head
+    cave: dragon.cave ? { ...dragon.cave } : { id: null, depth: null },
+    killer: dragon.killer ? { ...dragon.killer } : { id: null },
+    coordinates: { ...(dragon.coordinates || {}) },
+    head: { ...(dragon.head || {}) }
   }
+  selectedEditCoordinates.value = dragon.coordinates || null
+  selectedEditHead.value = dragon.head || null
+  editSelectedCaveId.value = dragon.cave?.id ?? ''
+  editCaveDepth.value = dragon.cave?.depth ?? null
+  handleEditCaveChange()
   isEditDragonOpen.value = true
 }
 
@@ -532,7 +550,7 @@ const saveEdit = async () => {
       ...editData.value,
       id: editingDragon.value.id
     }
-    const payload = buildDragonPayload(merged)
+    const payload = buildDragonPayload(merged, { useEditSelections: true })
     console.log(payload)
     await updateDragon(payload)
     closeEdit()
@@ -563,76 +581,8 @@ const coordinatesSummary = (coordinates = {}) => {
   return `X:${x}, Y:${y}`
 }
 
-const editCoordinates = (dragon) => {
-  if (!dragon || !dragon.coordinates) return
-
-  isEditCoordinatesOpen.value = true
-  coordinatesEditingDragon.value = dragon
-  coordinatesData.value = dragon.coordinates
-}
-
-const saveCoordinatesEdit = async () => {
-  if (!coordinatesEditingDragon.value) return
-
-  const updated = {
-    ...coordinatesEditingDragon.value
-  }
-  const payload = buildDragonPayload(updated)
-
-  try {
-    closeEditCoordinates()
-    await updateDragon(payload)
-    await loadDragons()
-  } catch (err) {
-    alert('Failed to update coordinates')
-    console.error(err)
-  }
-}
-
-const closeEditCoordinates = () => {
-  coordinatesData.value = {}
-  coordinatesEditingDragon.value = null
-  isEditCoordinatesOpen.value = false
-}
-
 const dragonHeadSummary = (dragonHead) => {
   return `Size:${dragonHead.size}, Eyes:${dragonHead.eyesCount}, Teeth:${dragonHead.toothCount}`
-}
-
-const editDragonHead = (dragon) => {
-  if (!dragon || !dragon.head) return
-
-  isEditDragonHeadOpen.value = true
-  headEditingDragon.value = dragon
-  dragonHeadData.value = dragon.head
-}
-
-const saveDragonHeadEdit = async () => {
-  if (!headEditingDragon.value) return
-
-  const updated = {
-    ...headEditingDragon.value,
-    head: {
-      ...headEditingDragon.value.head,
-      ...dragonHeadData.value
-    }
-  }
-  const payload = buildDragonPayload(updated)
-
-  try {
-    closeEditDragonHead()
-    await updateDragon(payload)
-    await loadDragons()
-  } catch (err) {
-    alert('Failed to update dragon head')
-    console.error(err)
-  }
-}
-
-const closeEditDragonHead = () => {
-  dragonHeadData.value = {}
-  headEditingDragon.value = null
-  isEditDragonHeadOpen.value = false
 }
 
 const filteredDragons = computed(() => {
@@ -767,6 +717,47 @@ watch(selectedExistingCave, (cave) => {
   }
 })
 
+const handleEditCaveChange = () => {
+  const cave = availableCaves.value.find((c) => String(c.id) === String(editSelectedCaveId.value))
+  editData.value.cave = cave ? { id: cave.id, depth: cave.depth } : { id: null, depth: null }
+  editCaveDepth.value = cave?.depth ?? null
+}
+
+const getEditCoordinatesPayload = (coordChoice, source) => {
+  const base = {
+    x: source.coordinates?.x ?? null,
+    y: source.coordinates?.y ?? null
+  }
+  if (coordChoice && coordChoice.id != null) {
+    return { id: coordChoice.id, ...base }
+  }
+  return base
+}
+
+const getEditHeadPayload = (headChoice, source) => {
+  const base = {
+    size: source.head?.size ?? null,
+    eyesCount: source.head?.eyesCount ?? null,
+    toothCount: source.head?.toothCount ?? null
+  }
+  if (headChoice && headChoice.id != null) {
+    return { id: headChoice.id, ...base }
+  }
+  return base
+}
+
+watch(selectedEditCoordinates, (coord) => {
+  if (coord) {
+    editData.value.coordinates = new Coordinates(coord)
+  }
+})
+
+watch(selectedEditHead, (head) => {
+  if (head) {
+    editData.value.head = new DragonHead(head)
+  }
+})
+
 const toKillerPayload = (killer) => {
   if (killer === undefined || killer === null) return null
   const id = typeof killer === 'object' ? killer.id : killer
@@ -783,7 +774,7 @@ const toKillerPayload = (killer) => {
   }
 }
 
-const buildDragonPayload = (source = {}, { useSelection = false } = {}) => {
+const buildDragonPayload = (source = {}, { useSelection = false, useEditSelections = false } = {}) => {
   const payload = {}
 
   if (source.id !== undefined) payload.id = source.id
@@ -794,27 +785,44 @@ const buildDragonPayload = (source = {}, { useSelection = false } = {}) => {
   payload.type = source.type
   payload.character = source.character
 
-  if (useSelection) {
-    payload.coordinates = selectedExistingCoordinates.value && selectedExistingCoordinates.value.id != null
-      ? { id: selectedExistingCoordinates.value.id }
-      : {
-          x: source.coordinates?.x ?? null,
-          y: source.coordinates?.y ?? null
-        }
+  if (useSelection || useEditSelections) {
+    const coordChoice = useEditSelections ? selectedEditCoordinates.value : selectedExistingCoordinates.value
+    const headChoice = useEditSelections ? selectedEditHead.value : selectedExistingHead.value
+    const caveChoice = useEditSelections
+      ? (editSelectedCaveId.value !== '' ? editSelectedCaveId.value : source.cave?.id)
+      : selectedExistingCave.value?.id
 
-    payload.head = selectedExistingHead.value && selectedExistingHead.value.id != null
-      ? { id: selectedExistingHead.value.id }
-      : {
-          size: source.head?.size ?? null,
-          eyesCount: source.head?.eyesCount ?? null,
-          toothCount: source.head?.toothCount ?? null
-        }
+    if (useEditSelections) {
+      payload.coordinates = getEditCoordinatesPayload(coordChoice, source)
+      payload.head = getEditHeadPayload(headChoice, source)
+    } else {
+      payload.coordinates = coordChoice && coordChoice.id != null
+        ? { id: coordChoice.id, x: source.coordinates?.x ?? null, y: source.coordinates?.y ?? null }
+        : {
+            x: source.coordinates?.x ?? null,
+            y: source.coordinates?.y ?? null
+          }
 
-    payload.cave = selectedExistingCave.value && selectedExistingCave.value.id != null
-      ? { id: selectedExistingCave.value.id }
-      : {
-          depth: newCaveData.value?.depth ?? source.cave?.depth ?? null
-        }
+      payload.head = headChoice && headChoice.id != null
+        ? { id: headChoice.id, size: source.head?.size ?? null, eyesCount: source.head?.eyesCount ?? null, toothCount: source.head?.toothCount ?? null }
+        : {
+            size: source.head?.size ?? null,
+            eyesCount: source.head?.eyesCount ?? null,
+            toothCount: source.head?.toothCount ?? null
+          }
+    }
+
+    if (useEditSelections) {
+      payload.cave = caveChoice
+        ? { id: caveChoice, depth: editCaveDepth.value ?? source.cave?.depth ?? null }
+        : { id: null, depth: editCaveDepth.value ?? source.cave?.depth ?? null }
+    } else {
+      payload.cave = selectedExistingCave.value && selectedExistingCave.value.id != null
+        ? { id: selectedExistingCave.value.id }
+        : {
+            depth: newCaveData.value?.depth ?? source.cave?.depth ?? null
+          }
+    }
 
     payload.killer = toKillerPayload(source.killer)
   } else {

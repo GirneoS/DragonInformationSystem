@@ -12,6 +12,9 @@ import java.util.List;
 public class CoordinatesService {
     @Inject
     private CoordinatesRepository  coordinatesRepository;
+    public CoordinatesDto update(Coordinates coordinates){
+        return null;
+    }
     public CoordinatesDto create(Coordinates coordinates) {
         Coordinates created = coordinatesRepository.save(coordinates);
         return new CoordinatesDto(

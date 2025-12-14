@@ -22,7 +22,7 @@
 }
 
 .result-list {
-  color:red;
+  color: black;
   list-style: none;
   padding: 0;
   margin: 0.5rem 0 0;
@@ -33,7 +33,7 @@
 }
 
 .info-text {
-  color: red;
+  color: #8bc8ff;
   margin-top: 0.5rem;
 }
 
