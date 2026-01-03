@@ -2,7 +2,7 @@ package org.example.dragoninformationsystem.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import org.example.dragoninformationsystem.dto.CoordinatesDto;
+import org.example.dragoninformationsystem.model.dto.CoordinatesDto;
 import org.example.dragoninformationsystem.model.entity.Coordinates;
 import org.example.dragoninformationsystem.repository.CoordinatesRepository;
 

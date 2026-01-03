@@ -65,6 +65,8 @@ class WebSocketService {
         requestId
       };
 
+      console.log(request.data);
+
       this.pendingRequests.set(requestId, { resolve, reject });
 
       try {
@@ -99,7 +101,13 @@ class WebSocketService {
 
     // Handle errors
     if (message.type === 'ERROR') {
-      console.error('WebSocket error:', message.message);
+      const pending = this.pendingRequests.get(message.requestId);
+      if (pending) {
+        this.pendingRequests.delete(message.requestId);
+        pending.reject(new Error(message.message));
+      } else {
+        console.error('WebSocket error:', message.message);
+      }
       return;
     }
 
@@ -143,6 +151,8 @@ export const createDragon = (dragon) => wsService.sendRequest('CREATE_DRAGON', d
 export const updateDragon = (dragon) => wsService.sendRequest('UPDATE_DRAGON', dragon);
 export const deleteDragon = (id) => wsService.sendRequest('DELETE_DRAGON', { id });
 export const deleteDragonsByColor = (color) => wsService.sendRequest('DELETE_COLOR', { color });
+export const fetchHistory = (username) => wsService.sendRequest('GET_HISTORY', { username });
+export const uploadDragons = (payload) => wsService.sendRequest('UPLOAD_DRAGONS', payload);
 
 // WebSocket management
 export const connectWebSocket = () => wsService.connect();

@@ -3,11 +3,12 @@ package org.example.dragoninformationsystem.service;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import org.example.dragoninformationsystem.dto.LocationDto;
-import org.example.dragoninformationsystem.dto.PersonDto;
+import org.example.dragoninformationsystem.model.dto.LocationDto;
+import org.example.dragoninformationsystem.model.dto.PersonDto;
 import org.example.dragoninformationsystem.exception.ResourceNotFoundException;
 import org.example.dragoninformationsystem.model.entity.Location;
 import org.example.dragoninformationsystem.model.entity.Person;
+import org.example.dragoninformationsystem.model.enums.Color;
 import org.example.dragoninformationsystem.repository.DragonRepository;
 import org.example.dragoninformationsystem.repository.LocationRepository;
 import org.example.dragoninformationsystem.repository.PersonRepository;
@@ -56,7 +57,7 @@ public class PersonService {
                     null,
                     killer.name(),
                     killer.eyeColor(),
-                    killer.hairColor(),
+                    killer.hairColor() == null || killer.hairColor().isEmpty() ? null : Color.valueOf(killer.hairColor()),
                     location,
                     killer.birthday(),
                     killer.height(),
@@ -110,7 +111,7 @@ public class PersonService {
                 person.getId(),
                 person.getName(),
                 person.getEyeColor(),
-                person.getHairColor(),
+                person.getHairColor() == null ? "" : person.getHairColor().toString(),
                 person.getLocation() == null ? null : new LocationDto(
                         person.getLocation().getId(),
                         person.getLocation().getX(),

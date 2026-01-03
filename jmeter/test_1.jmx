@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="WS CRUD Test" enabled="true"/>
+    <hashTree>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Single User CRUD" enabled="true">
+        <stringProp name="ThreadGroup.num_threads">1</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">1</stringProp>
+        <stringProp name="ThreadGroup.loops">1</stringProp>
+      </ThreadGroup>
+      <hashTree>
+
+        <!-- Open -->
+        <WebSocketOpenConnectionSampler testname="WS Open" enabled="true">
+          <stringProp name="server">localhost</stringProp>
+          <stringProp name="port">8080</stringProp>
+          <stringProp name="path">/ws</stringProp>
+        </WebSocketOpenConnectionSampler>
+        <hashTree/>
+
+        <!-- CREATE -->
+        <WebSocketSampler testname="Create Object" enabled="true">
+          <stringProp name="request">
+            {"action":"create","name":"object-1","value":100}
+          </stringProp>
+        </WebSocketSampler>
+        <hashTree/>
+
+        <!-- UPDATE -->
+        <WebSocketSampler testname="Update Object" enabled="true">
+          <stringProp name="request">
+            {"action":"update","name":"object-1","value":200}
+          </stringProp>
+        </WebSocketSampler>
+        <hashTree/>
+
+        <!-- IMPORT -->
+        <WebSocketSampler testname="Import Object" enabled="true">
+          <stringProp name="request">
+            {"action":"import","externalId":"IMP-42"}
+          </stringProp>
+        </WebSocketSampler>
+        <hashTree/>
+
+        <!-- DELETE -->
+        <WebSocketSampler testname="Delete Object" enabled="true">
+          <stringProp name="request">
+            {"action":"delete","name":"object-1"}
+          </stringProp>
+        </WebSocketSampler>
+        <hashTree/>
+
+        <!-- Close -->
+        <WebSocketCloseConnectionSampler testname="WS Close" enabled="true"/>
+        <hashTree/>
+
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>

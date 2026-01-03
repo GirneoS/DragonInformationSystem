@@ -3,11 +3,15 @@ package org.example.dragoninformationsystem.service;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import org.example.dragoninformationsystem.dto.*;
+import jakarta.validation.Valid;
+import org.example.dragoninformationsystem.model.dto.*;
 import org.example.dragoninformationsystem.exception.ResourceNotFoundException;
 import org.example.dragoninformationsystem.model.entity.*;
 import org.example.dragoninformationsystem.model.enums.Color;
+import org.example.dragoninformationsystem.model.enums.DragonType;
+import org.example.dragoninformationsystem.model.enums.OperationStatus;
 import org.example.dragoninformationsystem.repository.*;
+import org.example.dragoninformationsystem.util.Util;
 
 import java.util.*;
 
@@ -23,78 +27,62 @@ public class DragonService {
     CoordinatesRepository coordinatesRepository;
     @Inject
     DragonHeadRepository dragonHeadRepository;
+    @Inject
+    HistoryRepository historyRepository;
+    @Inject
+    UserService userService;
+    @Inject
+    UserRepository userRepository;
+    @Inject
+    HistoryService historyService;
 
     public DragonService() {
     }
 
     @Transactional
-    public DragonGetDTO createDragon(DragonCreateDTO d) {
-        Person killer = null;
-        DragonCave cave = null;
-        Coordinates coordinates;
-        DragonHead head;
+    public void uploadDragons(@Valid UploadRequest uploadRequest) {
+        String username = uploadRequest.username();
+        DragonCreateDTO[] dragonsToUpload = uploadRequest.dragons();
 
-        if(d.killer() != null && d.killer().id() != null) {
-            killer = personRepository.findById(d.killer().id())
-                    .orElse(null);
+        User user = userRepository.findByName(username)
+                .orElseGet(() -> userService.createUser(username));
+
+        for (DragonCreateDTO dto : dragonsToUpload) {
+            Dragon dragon = parseDragonCreateDto(dto);
+            dragonRepository.save(dragon);
         }
-
-        if (d.cave() != null && d.cave().id() == null && d.cave().depth() != null) {
-            cave = dragonCaveRepository.save(new DragonCave(
-                    null,
-                    d.cave().depth(),
-                    new ArrayList<>()
-            ));
-        } else if (d.cave() != null && d.cave().id() != null) {
-            cave = dragonCaveRepository.findById(d.cave().id())
-                    .orElse(null);
-        }
-
-        if(d.coordinates().id() == null){
-            coordinates = coordinatesRepository.save(new Coordinates(
-                    null,
-                    d.coordinates().x(),
-                    d.coordinates().y(),
-                    new ArrayList<>()
-            ));
-        } else {
-            coordinates = coordinatesRepository.findById(d.coordinates().id())
-                    .orElse(null);
-        }
-
-        if(d.head().id() == null){
-            head = dragonHeadRepository.save(new DragonHead(
-                    null,
-                    d.head().size(),
-                    d.head().eyesCount(),
-                    d.head().toothCount(),
-                    new ArrayList<>()
-            ));
-        } else {
-            head = dragonHeadRepository.findById(d.head().id())
-                    .orElse(null);
-        }
-
-        Dragon dragon = new Dragon(
-                d,
-                coordinates,
-                cave,
-                killer,
-                head
+        Operation operation = new Operation(
+                null,
+                OperationStatus.APPROVED,
+                user,
+                dragonsToUpload.length
         );
-
-        Dragon created = dragonRepository.save(dragon);
-        return dragonToDto(created);
+        historyRepository.save(operation);
     }
 
     @Transactional
-    public DragonGetDTO updateDragon(Long id, DragonGetDTO dragonDetails) {
+    public DragonGetDTO createDragon(@Valid DragonCreateDTO dto) {
+        Dragon dragon = parseDragonCreateDto(dto);
+
+        Dragon created = dragonRepository.save(dragon);
+        return Util.dragonToDto(created);
+    }
+
+    @Transactional
+    public DragonGetDTO updateDragon(Long id, @Valid DragonGetDTO dragonDetails) {
         Dragon dragon = this.dragonRepository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("Dragon not found with id: " + id));
         dragon.setName(dragonDetails.name());
         dragon.setAge(dragonDetails.age());
-        dragon.setColor(dragonDetails.color());
-        dragon.setType(dragonDetails.type());
+        dragon.setColor(
+                dragonDetails.color() == null || dragonDetails.color().isEmpty()
+                        ? null
+                        : Color.valueOf(dragonDetails.color())
+        );
+        dragon.setType(
+                dragonDetails.type() == null || dragonDetails.type().isEmpty()
+                        ? null
+                        : DragonType.valueOf(dragonDetails.type()));
         dragon.setCharacter(dragonDetails.character());
 
         if(dragonDetails.head() != null) {
@@ -147,17 +135,24 @@ public class DragonService {
         }
 
         if (dragonDetails.cave() != null) {
+            DragonCave cave;
             if (dragonDetails.cave().id() != null) {
-                DragonCave cave = this.dragonCaveRepository.findById(dragonDetails.cave().id())
+                cave = this.dragonCaveRepository.findById(dragonDetails.cave().id())
                         .orElseThrow(() -> new ResourceNotFoundException("DragonCave not found with id: " + dragonDetails.cave().id()));
                 DragonCaveDto caveDto = dragonDetails.cave();
                 if (!caveDto.depth().equals(cave.getDepth())) {
                     cave.setDepth(caveDto.depth());
                 }
-                dragon.setCave(cave);
             } else {
-                dragon.setCave(null);
+                cave = null;
+                if (dragonDetails.cave().depth() != null)
+                    cave = dragonCaveRepository.save(new DragonCave(
+                            null,
+                            dragonDetails.cave().depth(),
+                            List.of())
+                    );
             }
+            dragon.setCave(cave);
         }
 
         if (dragonDetails.killer() != null) {
@@ -188,13 +183,13 @@ public class DragonService {
     public DragonGetDTO getDragonById(Long id) {
         Dragon dragon = dragonRepository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("No dragon with such id"));
-        return dragonToDto(dragon);
+        return Util.dragonToDto(dragon);
     }
 
     @Transactional
     public List<DragonGetDTO> getAllDragons() {
         return this.dragonRepository.findAllPaginated().stream()
-                .map(DragonService::dragonToDto)
+                .map(Util::dragonToDto)
                 .toList();
     }
 
@@ -239,6 +234,62 @@ public class DragonService {
         dragonCaveRepository.deleteByIds(caveIds);
     }
 
+    private Dragon parseDragonCreateDto(DragonCreateDTO dto) {
+        Person killer = null;
+        DragonCave cave = null;
+        Coordinates coordinates;
+        DragonHead head;
+
+        if(dto.killer() != null && dto.killer().id() != null) {
+            killer = personRepository.findById(dto.killer().id())
+                    .orElse(null);
+        }
+
+        if (dto.cave() != null && dto.cave().id() == null && dto.cave().depth() != null) {
+            cave = dragonCaveRepository.save(new DragonCave(
+                    null,
+                    dto.cave().depth(),
+                    new ArrayList<>()
+            ));
+        } else if (dto.cave() != null && dto.cave().id() != null) {
+            cave = dragonCaveRepository.findById(dto.cave().id())
+                    .orElse(null);
+        }
+
+        if(dto.coordinates().id() == null){
+            coordinates = coordinatesRepository.save(new Coordinates(
+                    null,
+                    dto.coordinates().x(),
+                    dto.coordinates().y(),
+                    new ArrayList<>()
+            ));
+        } else {
+            coordinates = coordinatesRepository.findById(dto.coordinates().id())
+                    .orElse(null);
+        }
+
+        if(dto.head().id() == null){
+            head = dragonHeadRepository.save(new DragonHead(
+                    null,
+                    dto.head().size(),
+                    dto.head().eyesCount(),
+                    dto.head().toothCount(),
+                    new ArrayList<>()
+            ));
+        } else {
+            head = dragonHeadRepository.findById(dto.head().id())
+                    .orElse(null);
+        }
+
+        return new Dragon(
+                dto,
+                coordinates,
+                cave,
+                killer,
+                head
+        );
+    }
+
     private Set<Dragon> collectDragons(Dragon start) {
         Set<Dragon> visited = new HashSet<>();
         Deque<Dragon> stack = new ArrayDeque<>();
@@ -275,59 +326,5 @@ public class DragonService {
                 );
         }
         return visited;
-    }
-
-    @Transactional
-    private static DragonGetDTO dragonToDto(Dragon d) {
-        Person killer = d.getKiller();
-        Location loc = killer != null ? killer.getLocation() : null;
-        LocationDto locDto = loc == null ? null : new LocationDto(
-                loc.getId(),
-                loc.getX(),
-                loc.getY(),
-                loc.getZ()
-        );
-        PersonDto killerDto = killer == null ? null : new PersonDto(
-                killer.getId(),
-                killer.getName(),
-                killer.getEyeColor(),
-                killer.getHairColor(),
-                locDto,
-                killer.getBirthday(),
-                killer.getHeight(),
-                killer.getNationality()
-        );
-
-        DragonCave cave = d.getCave();
-        DragonCaveDto caveDto = null;
-        if (cave != null) {
-            caveDto = new DragonCaveDto(
-                    cave.getId(),
-                    cave.getDepth()
-            );
-        }
-
-        return new DragonGetDTO(
-                d.getId(),
-                d.getName(),
-                new CoordinatesDto(
-                        d.getCoordinates().getId(),
-                        d.getCoordinates().getX(),
-                        d.getCoordinates().getY()
-                ),
-                d.getCreationDate(),
-                caveDto,
-                killerDto,
-                d.getAge(),
-                d.getColor(),
-                d.getType(),
-                d.getCharacter(),
-                new DragonHeadDto(
-                        d.getHead().getId(),
-                        d.getHead().getSize(),
-                        d.getHead().getEyesCount(),
-                        d.getHead().getToothCount()
-                )
-        );
     }
 }

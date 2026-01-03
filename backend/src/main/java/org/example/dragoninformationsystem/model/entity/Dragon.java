@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.example.dragoninformationsystem.dto.DragonCreateDTO;
+import org.example.dragoninformationsystem.model.dto.DragonCreateDTO;
 import org.example.dragoninformationsystem.model.enums.Color;
 import org.example.dragoninformationsystem.model.enums.DragonCharacter;
 import org.example.dragoninformationsystem.model.enums.DragonType;
@@ -67,8 +67,8 @@ public class Dragon {
         this.cave = cave;
         this.killer = killer;
         this.age = dto.age();
-        this.color = dto.color();
-        this.type = dto.type();
+        this.color = dto.color() == null || dto.color().isEmpty() ? null : Color.valueOf(dto.color());
+        this.type = dto.type() == null || dto.type().isEmpty() ? null : DragonType.valueOf(dto.type());
         this.character = dto.character();
         this.head = head;
     }

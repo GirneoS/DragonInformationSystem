@@ -3,7 +3,7 @@ package org.example.dragoninformationsystem.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import org.example.dragoninformationsystem.dto.DragonHeadDto;
+import org.example.dragoninformationsystem.model.dto.DragonHeadDto;
 import org.example.dragoninformationsystem.model.entity.DragonHead;
 import org.example.dragoninformationsystem.repository.DragonHeadRepository;
 

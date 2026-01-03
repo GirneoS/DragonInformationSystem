@@ -2,12 +2,14 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import DragonTable from './components/DragonTable.vue'
 import DragonOperations from './components/DragonOperations.vue'
+import DragonHistory from './components/DragonHistory.vue'
 import { connectWebSocket, disconnectWebSocket } from './services/dragonWebSocket.js'
 
-const currentEntity = ref('')
+const currentEntity = ref('dragon')
 const entities = [
   { value: 'dragon', label: 'Dragons' },
-  { value: 'operations', label: 'Operations' }
+  { value: 'operations', label: 'Operations' },
+  { value: 'history', label: 'History' }
 ]
 
 const switchEntity = (entity) => {
@@ -48,6 +50,7 @@ onUnmounted(() => {
     <main>
       <DragonTable v-if="currentEntity === 'dragon'" @switch-entity="switchEntity" />
       <DragonOperations v-else-if="currentEntity === 'operations'" />
+      <DragonHistory v-else-if="currentEntity === 'history'" />
     </main>
   </div>
 </template>

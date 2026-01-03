@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="Concurrent Update/Delete" enabled="true"/>
+    <hashTree>
+
+      <ThreadGroup testname="Admins" enabled="true">
+        <stringProp name="ThreadGroup.num_threads">2</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">1</stringProp>
+        <stringProp name="ThreadGroup.loops">1</stringProp>
+      </ThreadGroup>
+      <hashTree>
+
+        <WebSocketOpenConnectionSampler testname="WS Open" enabled="true"/>
+        <hashTree/>
+
+        <!-- Sync -->
+        <SynchronizingTimer testname="SYNC" enabled="true">
+          <intProp name="groupSize">2</intProp>
+          <longProp name="timeout">10000</longProp>
+        </SynchronizingTimer>
+        <hashTree/>
+
+        <!-- UPDATE / DELETE -->
+        <WebSocketSampler testname="Update Or Delete" enabled="true">
+          <stringProp name="request">
+            {"action":"update","objectId":42,"value":300}
+          </stringProp>
+        </WebSocketSampler>
+        <hashTree/>
+
+        <WebSocketCloseConnectionSampler testname="WS Close" enabled="true"/>
+        <hashTree/>
+
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>

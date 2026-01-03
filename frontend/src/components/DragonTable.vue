@@ -7,6 +7,9 @@
         <button class="primary-btn" @click="openCreateForm">
           Create
         </button>
+        <button class="secondary-btn" @click="openUploadModal">
+          Upload Dragons
+        </button>
       </div>
     </div>
 
@@ -27,7 +30,7 @@
           >
             Name
           </th>
-          <th @click="editCoordinates">Coordinates</th>
+          <th>Coordinates</th>
           <th>Creation Date</th>
           <th>Cave</th>
           <th>Killer</th>
@@ -59,7 +62,7 @@
           >
             Character
           </th>
-          <th @click="editDragonHead">Head</th>
+          <th>Head</th>
           <th>Actions</th>
         </tr>
         <tr class="filters-row">
@@ -144,7 +147,7 @@
           <input v-model="editData.name" required />
 
           <label>Age:</label>
-          <input v-model="editData.age" type="number" min="0"/>
+          <input v-model="editData.age" type="number" min="0" required/>
 
           <label>Color:</label>
           <select v-model="editData.color">
@@ -238,7 +241,7 @@
             <input v-model="newDragonData.name" required />
 
             <label>Age:</label>
-            <input v-model.number="newDragonData.age" type="number" min="0" />
+            <input v-model.number="newDragonData.age" required type="number" min="0" />
 
             <label>Color:</label>
             <select v-model="newDragonData.color">
@@ -362,11 +365,38 @@
       </div>
     </div>
 
+    <!-- Upload Dragons Modal -->
+    <div v-if="isUploadModalOpen" class="modal" @click="closeUploadModal">
+      <div class="modal-content" @click.stop>
+        <h3>Upload Dragons</h3>
+        <form @submit.prevent="submitUpload">
+          <label>Username:</label>
+          <input v-model="uploadUsername" type="text" placeholder="Enter username" />
+
+          <label>JSON File:</label>
+          <input type="file" accept=".json,application/json" @change="handleUploadFileChange" />
+
+          <p v-if="uploadError" class="form-error">{{ uploadError }}</p>
+
+          <button type="submit" class="primary-btn">Upload</button>
+          <button type="button" @click="closeUploadModal">Cancel</button>
+        </form>
+      </div>
+    </div>
+
   </div>
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch, onMounted, onUnmounted, defineEmits } from 'vue'
+import { 
+  computed,
+  reactive,
+  ref,
+  watch,
+  onMounted,
+  onUnmounted,
+  defineEmits
+} from 'vue'
 import {
   fetchCoordinates,
   fetchHeads,
@@ -377,10 +407,19 @@ import {
   onWebSocketNotification,
   offWebSocketNotification,
   deleteDragonsByColor as deleteDragonsByColorApi,
-  createDragon as createDragonApi
+  createDragon as createDragonApi,
+  uploadDragons as uploadDragonsApi
 } from '../services/dragonWebSocket.js'
 import { fetchPersons } from "../services/personWebSocket.js"
-import { Dragon, COLORS, DRAGON_TYPES, DRAGON_CHARACTERS, Coordinates, DragonHead, DragonCave, coordinatesStore, dragonHeadStore } from '../models.js'
+import { 
+  Dragon,
+  COLORS,
+  DRAGON_TYPES,
+  DRAGON_CHARACTERS,
+  Coordinates,
+  DragonHead,
+  DragonCave
+} from '../models.js'
 
 const emit = defineEmits(['switchEntity'])
 
@@ -396,6 +435,10 @@ const editingDragon = ref(null)
 const editData = ref({})
 const isEditDragonOpen = ref(false)
 const isCreateFormOpen = ref(false)
+const isUploadModalOpen = ref(false)
+const uploadError = ref('')
+const uploadFile = ref(null)
+const uploadUsername = ref('')
 const colorOptions = Object.values(COLORS)
 const dragonTypeOptions = Object.values(DRAGON_TYPES)
 const dragonCharacterOptions = Object.values(DRAGON_CHARACTERS)
@@ -504,9 +547,33 @@ const closeCreateForm = () => {
   isCreateFormOpen.value = false
 }
 
+const openUploadModal = () => {
+  uploadError.value = ''
+  uploadFile.value = null
+  uploadUsername.value = ''
+  isUploadModalOpen.value = true
+}
+
+const closeUploadModal = () => {
+  isUploadModalOpen.value = false
+  uploadError.value = ''
+  uploadFile.value = null
+  uploadUsername.value = ''
+}
+
+const handleUploadFileChange = (event) => {
+  const [file] = event.target.files || []
+  uploadFile.value = file || null
+}
+
+const submitUpload = async () => {
+  const formData = new FormData();
+}
+
 const submitCreateDragon = async () => {
   try {
     const payload = buildDragonPayload(newDragonData.value, { useSelection: true })
+    console.log(`Создаваемый дракон: ${payload}`)
     await createDragonApi(payload)
     closeCreateForm()
     await loadDragons()
@@ -721,6 +788,76 @@ const handleEditCaveChange = () => {
   const cave = availableCaves.value.find((c) => String(c.id) === String(editSelectedCaveId.value))
   editData.value.cave = cave ? { id: cave.id, depth: cave.depth } : { id: null, depth: null }
   editCaveDepth.value = cave?.depth ?? null
+}
+
+const normalizeUploadDragon = (dragon, index) => {
+  if (!dragon || typeof dragon !== 'object') {
+    throw new Error(`Dragon #${index + 1} is not a valid object.`)
+  }
+
+  const normalized = { ...dragon }
+
+  if (normalized.color === '') normalized.color = null
+  if (normalized.type === '') normalized.type = null
+
+  if (normalized.coordinates?.id === '') normalized.coordinates.id = null
+  if (normalized.head?.id === '') normalized.head.id = null
+  if (normalized.cave?.id === '') normalized.cave.id = null
+  if (normalized.killer?.id === '') normalized.killer.id = null
+
+  return normalized
+}
+
+const validateUploadDragon = (dragon, index) => {
+  const errors = []
+  const label = `Dragon #${index + 1}`
+
+  if (!dragon.name || String(dragon.name).trim() === '') {
+    errors.push(`${label}: name is required`)
+  }
+
+  if (!dragon.creationDate) {
+    errors.push(`${label}: creationDate is required`)
+  }
+
+  if (dragon.age === undefined || dragon.age === null || Number(dragon.age) <= 0) {
+    errors.push(`${label}: age must be greater than 0`)
+  }
+
+  if (!dragon.character) {
+    errors.push(`${label}: character is required`)
+  }
+
+  if (!dragon.coordinates) {
+    errors.push(`${label}: coordinates are required`)
+  } else if (!dragon.coordinates.id) {
+    if (dragon.coordinates.x === undefined || dragon.coordinates.x === null) {
+      errors.push(`${label}: coordinates.x is required`)
+    }
+    if (dragon.coordinates.y === undefined || dragon.coordinates.y === null) {
+      errors.push(`${label}: coordinates.y is required`)
+    }
+  }
+
+  if (!dragon.head) {
+    errors.push(`${label}: head is required`)
+  } else if (!dragon.head.id) {
+    if (dragon.head.size === undefined || dragon.head.size === null) {
+      errors.push(`${label}: head.size is required`)
+    }
+    if (dragon.head.eyesCount === undefined || dragon.head.eyesCount === null) {
+      errors.push(`${label}: head.eyesCount is required`)
+    }
+    if (dragon.head.toothCount === undefined || dragon.head.toothCount === null) {
+      errors.push(`${label}: head.toothCount is required`)
+    }
+  }
+
+  if (dragon.cave && !dragon.cave.id && (dragon.cave.depth === undefined || dragon.cave.depth === null)) {
+    errors.push(`${label}: cave.depth is required when cave.id is not provided`)
+  }
+
+  return errors.length ? errors.join(', ') : ''
 }
 
 const getEditCoordinatesPayload = (coordChoice, source) => {

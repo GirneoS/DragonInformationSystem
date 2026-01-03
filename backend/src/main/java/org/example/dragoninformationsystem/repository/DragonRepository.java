@@ -29,7 +29,7 @@ public class DragonRepository extends BaseRepository<Dragon, Long> {
         Root<Dragon> dragon = cq.from(Dragon.class);
         cq.select(cb.count(dragon));
         cq.where(cb.equal(dragon.get("killer").get("id"), killerId));
-        return (Long)this.entityManager.createQuery(cq).getSingleResult();
+        return this.entityManager.createQuery(cq).getSingleResult();
     }
 
     public List<Dragon> findByColor(Color color) {
@@ -68,5 +68,11 @@ public class DragonRepository extends BaseRepository<Dragon, Long> {
         return this.entityManager.createQuery(jpql, Dragon.class)
                 .setParameter("headId", headId)
                 .getResultList();
+    }
+
+    public boolean isNameUnique(String name) {
+        return entityManager.createQuery("SELECT COUNT(d) FROM Dragon d WHERE d.name = :name", Long.class)
+                .setParameter("name", name)
+                .getSingleResult() == 0;
     }
 }

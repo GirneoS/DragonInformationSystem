@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 
 export const COLORS = {
+  NULL: null,
   RED: 'RED',
   BLUE: 'BLUE',
   ORANGE: 'ORANGE',
@@ -21,6 +22,7 @@ export const DRAGON_CHARACTERS = {
 };
 
 export const DRAGON_TYPES = {
+  NULL: null,
   WATER: 'WATER',
   UNDERGROUND: 'UNDERGROUND',
   AIR: 'AIR',

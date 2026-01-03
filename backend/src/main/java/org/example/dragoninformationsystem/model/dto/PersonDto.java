@@ -1,4 +1,4 @@
-package org.example.dragoninformationsystem.dto;
+package org.example.dragoninformationsystem.model.dto;
 
 import org.example.dragoninformationsystem.model.enums.Color;
 import org.example.dragoninformationsystem.model.enums.Country;
@@ -9,7 +9,7 @@ public record PersonDto(
         Long id,
         String name,
         Color eyeColor,
-        Color hairColor,
+        String hairColor,
         LocationDto location,
         LocalDateTime birthday,
         Double height,

@@ -1,0 +1,59 @@
+[
+  {
+    "name": "uploaded-dragon-17",
+    "age": 234,
+    "creationDate": "2025-12-20",
+    "type": "UNDERGROUND",
+    "character": "WISE",
+    },
+    "coordinates": {
+      "x": 1423,
+      "y": 340
+    },
+    "head": {
+      "size": 123,
+      "eyesCount": 1230,
+      "toothCount": 123
+    },
+    "killer": {
+      "id": null,
+      "name": null,
+      "eyeColor": null,
+      "hairColor": null,
+      "location": null,
+      "birthday": null,
+      "height": null,
+      "nationality": null
+    }
+  },
+  {
+    "name": "uploaded-dragon-18",
+    "age": 234,
+    "creationDate": "2025-12-20",
+    "type": "UNDERGROUND",
+    "character": "WISE",
+    "color": "ORANGE",
+    "cave": {
+      "depth": 290
+    },
+    "coordinates": {
+      "x": 123,
+      "y": 240
+    },
+    "head": {
+      "size": 123,
+      "eyesCount": 1230,
+      "toothCount": 123
+    },
+    "killer": {
+      "id": null,
+      "name": null,
+      "eyeColor": null,
+      "hairColor": null,
+      "location": null,
+      "birthday": null,
+      "height": null,
+      "nationality": null
+    }
+  }
+]

@@ -12,7 +12,7 @@
     </section>
 
     <section class="ops-section">
-      <h3>Search by Name</h3>
+      <h3>Search by substring in Name</h3>
       <input v-model="searchQuery" type="text" placeholder="Enter name substring" />
       <button class="secondary-btn" @click="openSearchModal">Search</button>
     </section>
@@ -322,6 +322,9 @@ const submitKillers = async () => {
     const payload = killersTeamMembers.value.map((member) => {
       if (!member.name.trim()) {
         throw new Error('У каждого члена команды должно быть введено имя!')
+      }
+      if (member.eyeColor === null || member.eyeColor === undefined || member.eyeColor === '') {
+        throw new Error('Eye color не может быть пустым для члена команды.')
       }
 
       let locationPayload = null

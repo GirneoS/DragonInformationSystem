@@ -4,16 +4,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import jakarta.inject.Inject;
+import jakarta.validation.ConstraintViolationException;
 import jakarta.websocket.*;
 import jakarta.websocket.server.ServerEndpoint;
 import lombok.extern.log4j.Log4j2;
-import org.example.dragoninformationsystem.dto.*;
+import org.example.dragoninformationsystem.model.dto.*;
 import org.example.dragoninformationsystem.model.entity.Coordinates;
+import org.example.dragoninformationsystem.model.entity.Operation;
 import org.example.dragoninformationsystem.model.enums.Color;
-import org.example.dragoninformationsystem.service.CoordinatesService;
-import org.example.dragoninformationsystem.service.DragonCaveService;
-import org.example.dragoninformationsystem.service.DragonHeadService;
-import org.example.dragoninformationsystem.service.DragonService;
+import org.example.dragoninformationsystem.service.*;
 
 import java.io.IOException;
 import java.util.*;
@@ -34,11 +33,10 @@ public class DragonWebsocketEndpoint {
     private CoordinatesService coordinatesService;
     @Inject
     private DragonHeadService dragonHeadService;
-
-    public DragonWebsocketEndpoint() {
-        this.objectMapper.registerModule(new JavaTimeModule());
-        this.objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-    }
+    @Inject
+    private UserService userService;
+    @Inject
+    private HistoryService historyService;
 
     @OnOpen
     public void onOpen(Session session) {
@@ -77,6 +75,20 @@ public class DragonWebsocketEndpoint {
                 case "GET_DRAGON":
                     handleGetDragon(
                             objectMapper.convertValue(request.data().get("id"), Long.class),
+                            session,
+                            request.requestId()
+                    );
+                    break;
+                case "GET_HISTORY":
+                    handleGetHistory(
+                            objectMapper.convertValue(request.data().get("username"), String.class),
+                            session,
+                            request.requestId()
+                    );
+                    break;
+                case "UPLOAD_DRAGONS":
+                    handleUploadDragons(
+                            objectMapper.convertValue(request.data(), UploadRequest.class),
                             session,
                             request.requestId()
                     );
@@ -226,23 +238,60 @@ public class DragonWebsocketEndpoint {
                     "RESPONSE",
                     requestId
             );
-            broadcastDragonCreated(dto, requestId);
             sendMessage(session, response);
+            broadcastDragonCreated(dto, requestId);
         } catch (Exception e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    private void handleGetHistory(String username, Session session, String requestId) {
+        try {
+            System.out.println("Fetch history for user=" + username);
+            List<OperationDto> userHistory = userService.getUserHistory(username);
+            WebSocketResponse response = new WebSocketResponse(
+                    true,
+                    "Dragons uploaded successfully",
+                    userHistory,
+                    "RESPONSE",
+                    requestId
+            );
+            sendMessage(session, response);
+        } catch (Exception e) {
+            sendError(session, "Error fetching history: " + e.getMessage(), requestId);
+        }
+    }
+
+    private void handleUploadDragons(UploadRequest uploadRequest, Session session, String requestId) {
+        try {
+            dragonService.uploadDragons(uploadRequest);
+            WebSocketResponse response = new WebSocketResponse(
+                    true,
+                    "Dragons uploaded successfully",
+                    null,
+                    "RESPONSE",
+                    requestId
+            );
+            broadcastDragonCreated(null, requestId);
+            sendMessage(session, response);
+        } catch (Exception var6) {
+            historyService.saveRejectedOperation(uploadRequest.username());
+            sendError(session, "Error uploading Dragons: " + var6.getMessage(), requestId);
         }
     }
 
     private void handleCreateDragon(DragonCreateDTO dragon, Session session, String requestId) {
         try {
             DragonGetDTO created = dragonService.createDragon(dragon);
-            WebSocketResponse response = new WebSocketResponse(true,
+            WebSocketResponse response = new WebSocketResponse(
+                    true,
                     "Dragon created successfully",
                     created,
                     "RESPONSE",
-                    requestId);
-            broadcastDragonCreated(created, requestId);
+                    requestId
+            );
             sendMessage(session, response);
+            broadcastDragonCreated(created, requestId);
         } catch (Exception var6) {
             sendError(session, "Error creating Dragon: " + var6.getMessage(), requestId);
         }
@@ -259,8 +308,8 @@ public class DragonWebsocketEndpoint {
                     "RESPONSE",
                     requestId
             );
-            broadcastDragonUpdated(updatedDragon, requestId);
             sendMessage(session, response);
+            broadcastDragonUpdated(updatedDragon, requestId);
         } catch (Exception var6) {
             sendError(session, "Error updating Dragon: " + var6.getMessage(), requestId);
         }
@@ -278,9 +327,9 @@ public class DragonWebsocketEndpoint {
                     "RESPONSE",
                     requestId
             );
+            sendMessage(session, response);
             broadcast(response);
             broadcastDragonDeleted(dragonToDelete, requestId);
-            sendMessage(session, response);
         } catch (Exception var6) {
             sendError(session, "Error deleting Dragon: " + var6.getMessage(), requestId);
         }

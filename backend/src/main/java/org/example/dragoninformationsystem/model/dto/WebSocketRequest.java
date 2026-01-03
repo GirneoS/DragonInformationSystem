@@ -1,4 +1,4 @@
-package org.example.dragoninformationsystem.dto;
+package org.example.dragoninformationsystem.model.dto;
 
 import java.util.Map;
 

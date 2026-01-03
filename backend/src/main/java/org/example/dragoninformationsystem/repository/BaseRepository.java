@@ -36,10 +36,6 @@ public abstract class BaseRepository<T, ID> {
         entityManager.remove(entity);
     }
 
-    public <A>void clean(A a) {
-        entityManager.remove(a);
-    }
-
 
     public Optional<T> findById(ID id) {
         return Optional.ofNullable(entityManager.find(entityClass, id));
